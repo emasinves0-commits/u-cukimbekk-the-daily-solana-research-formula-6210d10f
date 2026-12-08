@@ -38,6 +38,18 @@ function checkGateLimits(candidate: string): void {
   if (candidate.trim().length === 0) {
     throw new Error("entry text must not be blank");
   }
+  // Deterministic guard: reject control characters and anything outside
+  // printable ASCII, so the byte count the scorer measures can never
+  // drift from the character count a reader sees (one stray smart
+  // quote or zero-width mark would silently cost 2-3 bytes each).
+  for (let index = 0; index < candidate.length; index++) {
+    const code = candidate.charCodeAt(index);
+    if (code < 0x20 || code > 0x7e) {
+      throw new Error(
+        `entry text has a non-printable-ASCII character (code ${code}) at index ${index}`,
+      );
+    }
+  }
   if (candidate.length > 600) {
     throw new Error(`entry text is ${candidate.length} characters, over the 600 limit`);
   }
