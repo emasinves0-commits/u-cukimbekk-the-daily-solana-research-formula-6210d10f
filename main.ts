@@ -2,19 +2,19 @@
 // Emits one practical AI workflow formula (<=600 characters) that automates
 // daily Solana market research and alerting.
 //
-// Design: a fixed 07:00 UTC loop pulls four named feeds into a scoring
-// table, blends them into one weighted score, and only acts when two
-// independent feeds confirm. Alerts are tiered by score, capped per day,
-// cooled down per token, and deduped by hash. A stale feed vetoes alerts
-// and announces the degradation once instead of guessing. Every evening
-// the day's alerts are graded against closes so the weights earn their
-// keep or get adjusted.
+// Design: a fixed 07:00 UTC loop pulls four named feeds into Postgres,
+// blends them into one weighted score, and only acts when two independent
+// feeds confirm. A named drafting model writes each alert; alerts are
+// tiered by score, capped per day, cooled down per token, and deduped by
+// hash. A stale feed triggers named fallbacks, vetoes alerts, and announces
+// the degradation once instead of guessing. Every evening the day's alerts
+// are graded against closes so the weights earn their keep or get retuned.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const FORMULA =
-  "1) 07:00 UTC loop: Jupiter quotes + Pyth oracle + Helius whale transfers + LunarCrush sentiment stream into a scoring table. 2) Score = 0.4 price momentum + 0.3 net flow + 0.3 sentiment delta; act only at >=72 with two feeds confirming. 3) LLM drafts each alert: Telegram (score 72-89) or Discord #urgent (90+), max 5/day, same-token cooldown 4h, dedupe by (token,signal,day) hash. 4) Feed stale >5min: veto alerts, post \"data degraded\" once, retry with exponential backoff; LLM budget $1.50/day hard cap. 5) 22:00 UTC: grade the day's alerts against closes, store hit/miss, adjust weights monthly.";
+  "1) 07:00 UTC loop: Jupiter quotes + Pyth oracle + Helius whale transfers + LunarCrush sentiment into Postgres. 2) Score = 0.4 price momentum + 0.3 net flow + 0.3 sentiment delta; act only at >=72 with two feeds confirming. 3) GPT-4o-mini drafts each alert: Telegram (72-89) or Discord #urgent (90+), max 5/day, same-token cooldown 4h, dedupe by (token,signal,day) hash. 4) Feed stale >5min: veto alerts, fall back Pyth->Switchboard, Jupiter->Helius, post \"data degraded\" once, backoff-retry; LLM cap $1.50/day. 5) 22:00 UTC: grade alerts vs closes, log hit/miss in Postgres, retune weights monthly.";
 
 // Guard rails from the competition gate: UTF-8 text of 1 to 600
 // characters, not only white space. Fail loudly rather than emit an
