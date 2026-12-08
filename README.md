@@ -11,17 +11,17 @@ quantitative researcher model.
 
 ## The formula
 
-> 06:55UTC 1) Helius (>$250k,TPS,authority),Jupiter/Pyth,Birdeye
+> 06:55Z loop 1) Helius (>$250k,TPS,auth),Jupiter/Pyth,Birdeye
 > liq/vol,DefiLlama TVL,Binance funding/OI,LunarCrush->Postgres.
-> 2) 2+ vs 30d med: |SOL|>=3%/1h+vol>=2.5x,liq-15%,funding
-> z>=2.5,TPS-30%; top-5>=40% vol=wash; sentiment confirms.
-> 3) Rules+Haiku kill-check (stale/wash/unlock/gap>0.8%);
-> survivors: trigger/invalid/6h expiry; Sonnet cited brief.
-> 4) P1 exploit/authority/depeg>2%: PagerDuty+Telegram,esc 15m;
-> P2 08:00 Slack digest; mute 6h unless up; cap 5/d.
-> 5) Helius->Triton,backoff 2/4/8s; stale>10m: DATA BLIND,no
-> alerts; $1.50/d cap; dead-man 15m. Grade 24h; retire <45%/30;
-> retune wk.
+> 2) 2+ vs 30d: SOL>=3%/1h+vol>=2.5x,funding z>=2.5,TPS-30%;
+> liq>50k; top5>=40%=wash; sentiment=confirm.
+> 3) Rules decide; Haiku killcheck(stale/wash/unlock/gap>0.8%);
+> trig/invalid/6h expiry; Sonnet cited brief.
+> 4) P1 exploit/authority/depeg>2%: PagerDuty+Telegram,esc15m;
+> P2 08:00 Slack digest; hash-mute6h unless up; cap5/d.
+> 5) Helius->Triton,Pyth->Switchboard,backoff 2/4/8s;
+> stale>10m/differ>1.5%: DATA BLIND,no alerts; $0.50/d cap;
+> dead-man. Grade/retire <45%/30,retune wk.
 
 ## Why this formula
 
