@@ -4,7 +4,10 @@
 //
 // Design: a fixed 07:00 UTC loop pulls four named feeds into Postgres,
 // blends them into one weighted score, and only acts when two independent
-// feeds confirm. A named drafting model writes each alert; alerts are
+// feeds confirm. Each feed maps to one score component: Jupiter quotes
+// and the Pyth oracle to price momentum, Helius whale transfers to net
+// flow, and the LunarCrush sentiment stream to sentiment delta. A named
+// drafting model writes each alert; alerts are
 // tiered by score, capped per day, cooled down per token, and deduped by
 // hash. A stale feed triggers named fallbacks, vetoes alerts, and announces
 // the degradation once instead of guessing. Every evening the day's alerts
