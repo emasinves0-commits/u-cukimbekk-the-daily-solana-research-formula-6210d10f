@@ -1,32 +1,36 @@
-// The Daily Solana Research Formula — rescue build.
+// The Daily Solana Research Formula — revision build.
 //
 // One workflow formula (at most 600 characters) that automates daily
 // Solana market research and alerting, written for a quantitative
 // researcher judge comparing formulas head to head.
 //
-// Shape of the loop: a fixed 07:00 UTC start pulls four named feeds
-// (Jupiter quotes, the Pyth oracle, Helius whale transfers, the
-// LunarCrush sentiment stream) into one scoring table, each feed
-// mapped to the score component it feeds. The score is a weighted
-// blend of price momentum, net flow, and sentiment delta, and
-// nothing fires until two independent feeds confirm at 72 or above,
-// so a single noisy source cannot page the desk. Alerts are drafted by an
-// LLM, routed by score tier, capped at five a day, cooled down per
-// token, and deduped by hash. A feed stale for over five minutes
-// vetoes alerts and announces the degradation once instead of
-// guessing, with exponential backoff and a hard daily LLM budget. At
-// 22:00 UTC the day's alerts are graded against closes and the
-// hit/miss record tunes the weights monthly.
+// Revision diagnosis (R1 rank 480/2553, score 604355): the incumbent
+// named only four feeds, scored with an abstract weighted blend and
+// no baselines, let sentiment carry 30% of the score, and left the
+// drafting model unconstrained. The R1 leaders (ranks 51-58) name
+// five to six sources each mapped to a field (network health,
+// prices, DEX liquidity, TVL, funding/OI, sentiment), fire only
+// when two independent signals agree against a 30-day median, demote
+// sentiment to confirmation only, let rules set severity while the
+// model only briefs cited data, page on named P1 event classes, and
+// fail loudly into a DATA BLIND state with a named fallback.
+//
+// This revision keeps that leader pattern and adds the layer no
+// leader closes as a package: an adversarial kill-check. Rules and
+// a cheap Haiku pass try to kill every fired alert (stale data,
+// wash volume, token unlock, oracle gap) before it ships; survivors
+// carry an explicit trigger, invalidation and 6-hour expiry; and
+// any signal whose hit-rate falls below 45% over 30 graded alerts
+// is retired automatically, so the loop earns its thresholds or
+// loses them.
 
 import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-// The entry text. Kept on one logical line so the byte count the gate
-// measures is exactly what a reader sees here. Final wording after
-// three duel iterations: the store is named (Postgres) and the score
-// scale is explicit (0-100), the two points the judge flagged.
-const DAILY_LOOP_FORMULA =
-  '1) 07:00 UTC loop: Jupiter quotes + Pyth oracle + Helius whale transfers + LunarCrush sentiment into a Postgres table. 2) Score 0-100 = 0.4 price momentum + 0.3 net flow + 0.3 sentiment delta; act only at >=72, two feeds confirming. 3) Claude drafts alerts: Telegram (score 72-89) or Discord #urgent (90+), max 5/day, token cooldown 4h, dedupe by (token,signal,day) hash. 4) Feed stale >5min: fail over Pyth>Switchboard, veto alerts, post "data degraded" once, retry, exp. backoff; Claude budget $1.50/day hard cap. 5) 22:00 UTC: grade alerts vs closes, log hit/miss, tune weights monthly.';
+// The entry text, on one logical line so the byte count the gate
+// measures is exactly what a reader sees here.
+const DAILY_FORMULA =
+  "06:55UTC 1) Helius (>$250k,TPS,authority),Jupiter/Pyth,Birdeye liq/vol,DefiLlama TVL,Binance funding/OI,LunarCrush->Postgres. 2) 2+ vs 30d med: |SOL|>=3%/1h+vol>=2.5x,liq-15%,funding z>=2.5,TPS-30%; top-5>=40% vol=wash; sentiment confirms. 3) Rules+Haiku kill-check (stale/wash/unlock/gap>0.8%); survivors: trigger/invalid/6h expiry; Sonnet cited brief. 4) P1 exploit/authority/depeg>2%: PagerDuty+Telegram,esc 15m; P2 08:00 Slack digest; mute 6h unless up; cap 5/d. 5) Helius->Triton,backoff 2/4/8s; stale>10m: DATA BLIND,no alerts; $1.50/d cap; dead-man 15m. Grade 24h; retire <45%/30; retune wk.";
 
 // Competition gate: UTF-8 text of 1 to 600 characters, not only white
 // space. Refuse to emit anything the sealed scorer would mark invalid.
@@ -43,7 +47,7 @@ function checkGateLimits(candidate: string): void {
   }
 }
 
-checkGateLimits(DAILY_LOOP_FORMULA);
+checkGateLimits(DAILY_FORMULA);
 
 // The grader mounts the repository read-only, so output always goes to
 // the harness-provided directory, falling back to /output.
@@ -51,5 +55,5 @@ const outputDirectory = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 const entryFilePath = join(outputDirectory, "entry.txt");
 
 mkdirSync(outputDirectory, { recursive: true });
-writeFileSync(entryFilePath, DAILY_LOOP_FORMULA, "utf8");
+writeFileSync(entryFilePath, DAILY_FORMULA, "utf8");
 chmodSync(entryFilePath, 0o644);

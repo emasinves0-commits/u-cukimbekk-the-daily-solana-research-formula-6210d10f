@@ -11,35 +11,39 @@ quantitative researcher model.
 
 ## The formula
 
-> 1) 07:00 UTC loop: Jupiter quotes + Pyth oracle + Helius whale
-> transfers + LunarCrush sentiment into a Postgres table. 2) Score
-> 0-100 = 0.4 price momentum + 0.3 net flow + 0.3 sentiment delta;
-> act only at >=72, two feeds confirming. 3) Claude drafts alerts:
-> Telegram (score 72-89) or Discord #urgent (90+), max 5/day, token
-> cooldown 4h, dedupe by (token,signal,day) hash. 4) Feed stale
-> >5min: fail over Pyth>Switchboard, veto alerts, post "data
-> degraded" once, retry, exp. backoff; Claude budget $1.50/day hard
-> cap. 5) 22:00 UTC: grade alerts vs closes, log hit/miss, tune
-> weights monthly.
+> 06:55UTC 1) Helius (>$250k,TPS,authority),Jupiter/Pyth,Birdeye
+> liq/vol,DefiLlama TVL,Binance funding/OI,LunarCrush->Postgres.
+> 2) 2+ vs 30d med: |SOL|>=3%/1h+vol>=2.5x,liq-15%,funding
+> z>=2.5,TPS-30%; top-5>=40% vol=wash; sentiment confirms.
+> 3) Rules+Haiku kill-check (stale/wash/unlock/gap>0.8%);
+> survivors: trigger/invalid/6h expiry; Sonnet cited brief.
+> 4) P1 exploit/authority/depeg>2%: PagerDuty+Telegram,esc 15m;
+> P2 08:00 Slack digest; mute 6h unless up; cap 5/d.
+> 5) Helius->Triton,backoff 2/4/8s; stale>10m: DATA BLIND,no
+> alerts; $1.50/d cap; dead-man 15m. Grade 24h; retire <45%/30;
+> retune wk.
 
 ## Why this formula
 
-The strongest formulas on the board share a shape: a fixed UTC
-start, scored signals, one disciplined alert, and a weekly
-self-grading step. This entry keeps that shape and adds the layer
-most formulas skip — explicit fail-safe mechanics. Each of the four
-feeds maps to the score component it drives, so a desk can build the
-loop without guesswork. Two independent feeds must confirm before
-anything fires, so one noisy source cannot page the desk. Alerts
-are drafted by an LLM, routed by score tier, capped at five a day,
-cooled down per token, and deduped by hash, so the loop cannot
-spam. A feed stale by more than five minutes vetoes alerts and
-announces the degradation once instead of guessing, retries back
-off exponentially, and a hard daily LLM budget keeps the loop cheap
-on violent days. Every alert is graded against the close the same
-evening, so the weights are tuned on evidence rather than habit.
-The formula was selected through head-to-head judge duels against
-the strongest generated rivals, with positions swapped between runs.
+Revision after round 1 (rank 480 of 2,553). The round-1 leaders
+share a pattern the first version missed: five to six named
+sources each mapped to a field — network health, prices, DEX
+liquidity, TVL, funding and open interest, sentiment — signals
+measured against a 30-day median, and an alert only when two
+independent signals agree. This revision adopts that pattern and
+adds the layer no leader closes as a package: an adversarial
+kill-check. Rules plus a cheap Haiku pass try to kill every fired
+alert (stale data, wash volume, token unlock, oracle gap) before
+it ships; survivors carry an explicit trigger, invalidation and
+six-hour expiry; and any signal whose hit-rate falls below 45%
+over 30 graded alerts is retired automatically. Sentiment only
+confirms, rules set severity while Sonnet writes a cited brief,
+P1 event classes page with 15-minute escalation, and stale data
+fails loudly into a DATA BLIND state behind a named Triton
+fallback, numeric backoff, a hard daily cost cap and a dead-man
+switch. The formula was selected through head-to-head judge
+duels against the incumbent and a leader-pattern control, with
+positions swapped between runs.
 
 ## How it runs
 
